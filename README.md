@@ -92,3 +92,10 @@ Postage (Evri, never free; one charge per order, based on the biggest item):
 Change the rates in `api/_shop.js` (`POSTAGE`) and the postage note in `shop.html`. Evri's standard cover is £20 per parcel.
 
 Orders appear in Square → Orders, marked **Shipment** (with the address) or **Pickup**, and the payment in Transactions.
+
+## Opening hours for online booking
+- Hours live in `SCHEDULE` in `api/_rules.js` (and the same table in `app.js` for the hours shown on the site). Each period has a start date; add a new period to change hours from a future date.
+- From 1 Jan 2027: Tuesday 10am–8pm (video tarot and distance Reiki), Wednesday 10am–3pm and Friday 11am–8pm (in person). Appointments must finish by closing time. No Thursdays.
+- Square's bookable hours for Emma must cover these (Team → Emma → Appointments → Bookable hours): Tue 10–8, Wed 10–3, Fri 11–8.
+- Clients can book up to about 3 months ahead (`BOOK_AHEAD_DAYS`).
+- Tarot: the site shows one "Tarot reading" choice, then asks in person (£40) or by video (£30) before showing times.
