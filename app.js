@@ -5,12 +5,12 @@
 const COPY = {
   distance: {
     blurb: "Reiki sent from a distance: relax at home at your booked time while Emma works with you remotely.",
-    points: ["Tuesdays, 12pm to 8pm", "Find a quiet, comfortable spot at home", "Emma will be in touch beforehand to explain how it works"],
+    points: ["Tuesdays, by appointment", "Find a quiet, comfortable spot at home", "Emma will be in touch beforehand to explain how it works"],
     glyph: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c3 4 3 8 0 11-3-3-3-7 0-11Z"/><path d="M4 19c2.5-2 5-2 8 0s5.5 2 8 0"/><path d="M6 15.5c2-1.3 3.8-1.3 6 0"/></svg>',
   },
   online: {
-    blurb: "A full tarot reading from the comfort of home, by video call on Facebook Messenger.",
-    points: ["Tuesdays, 12pm to 8pm", "Same depth as an in-person reading", "You'll need Messenger on your phone or computer"],
+    blurb: "A full tarot reading from the comfort of home, by video call. Emma sends you a link before your session.",
+    points: ["Tuesdays, by appointment", "Same depth as an in-person reading", "Join from your phone, tablet or computer"],
     glyph: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><rect x="10" y="6.5" width="4" height="7" rx=".8"/></svg>',
   },
   reiki: {
@@ -24,8 +24,8 @@ const COPY = {
     glyph: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 21c-3 0-4-3-4-6s1-7 2-9 3-3 5-2 2 4 1 7-1 4 0 6-1 4-4 4Z"/><circle cx="15" cy="4" r="1"/><circle cx="17.5" cy="6" r=".9"/><circle cx="19" cy="8.6" r=".8"/></svg>',
   },
   tarot: {
-    blurb: "A detailed reading with the full 78-card deck for clarity on relationships, work or a change you're facing.",
-    points: ["Emma keeps turning cards until the picture is clear", "Supportive through grief and transitions", "Ask about anything, or let the cards lead"],
+    blurb: "A detailed reading with the full 78-card deck for clarity on relationships, work or a change you're facing. In person or by video.",
+    points: ["Emma keeps turning cards until the picture is clear", "In person at Middlewood Road, or by video from home", "Ask about anything, or let the cards lead"],
     glyph: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="11" height="16" rx="1.5" transform="rotate(-8 10 11)"/><rect x="9" y="5" width="11" height="16" rx="1.5" transform="rotate(8 14 13)"/><path d="M14.5 10.5l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg>',
   },
 };
@@ -36,9 +36,14 @@ const FALLBACK = [
   { name: "Tarot reading", minutes: 60, amount: 4000, currency: "GBP" },
   { name: "Online tarot reading", minutes: 60, amount: 3000, currency: "GBP" },
 ];
-// In-person hours at Middlewood Road. Tuesdays are online tarot only.
-const HOURS = { 3: [12, 18], 4: [12, 20], 5: [12, 20] };
-const ONLINE_HOURS = { 2: [12, 20] };
+// Opening hours by date (keep in step with SCHEDULE in api/_rules.js). weekday -> [open, close].
+const SCHEDULE = [
+  { from: "2000-01-01", inPerson: { 3: [12, 18], 4: [12, 20], 5: [12, 20] }, online: { 2: [12, 20] } },
+  { from: "2027-01-01", inPerson: { 3: [10, 15], 5: [11, 20] }, online: { 2: [10, 20] } },
+];
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const periodOn = (d) => [...SCHEDULE].reverse().find((p) => ymd(d) >= p.from);
+const NEXT_PERIOD = SCHEDULE.find((p) => p.from > ymd(new Date()));
 const DAYNAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PHONE = "0114 470 4565";
@@ -75,32 +80,53 @@ const api = async (path, opts) => {
 /* ---------- Opening status + hours table ---------- */
 (function () {
   if (!$("statusDot") || !$("hours")) return;
-  const now = new Date(), h = HOURS[now.getDay()], mins = now.getHours() * 60 + now.getMinutes();
+  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+  const h = periodOn(now).inPerson[now.getDay()];
   const open = h && mins >= h[0] * 60 && mins < h[1] * 60;
   document.getElementById("statusDot").classList.toggle("open", !!open);
   let txt = "";
   if (open) txt = `Open now until ${hm(h[1] * 60)}`;
-  else for (let i = 0; i < 8; i++) {
-    const x = new Date(now); x.setDate(now.getDate() + i); const hh = HOURS[x.getDay()];
+  else for (let i = 0; i < 10; i++) {
+    const x = new Date(now); x.setDate(now.getDate() + i); const hh = periodOn(x).inPerson[x.getDay()];
     if (hh && (i > 0 || mins < hh[0] * 60)) { txt = `Closed · opens ${i === 0 ? "today" : i === 1 ? "tomorrow" : DAYNAMES[x.getDay()]} ${hm(hh[0] * 60)}`; break; }
   }
   document.getElementById("statusText").textContent = txt;
-  document.getElementById("hours").innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => {
-    const hh = HOURS[d], oh = ONLINE_HOURS[d];
-    const val = hh ? hm(hh[0] * 60) + " – " + hm(hh[1] * 60) : oh ? `Online tarot, ${hm(oh[0] * 60)} – ${hm(oh[1] * 60)}` : "Closed";
-    return `<tr class="${d === now.getDay() ? "today" : ""} ${hh || oh ? "" : "closed"}"><td>${DAYNAMES[d]}</td><td>${val}</td></tr>`;
+  const table = (p) => [1, 2, 3, 4, 5, 6, 0].map((d) => {
+    const hh = p.inPerson[d], oh = p.online[d];
+    const val = hh ? hm(hh[0] * 60) + " – " + hm(hh[1] * 60) : oh ? `Online by video, ${hm(oh[0] * 60)} – ${hm(oh[1] * 60)}` : "Closed";
+    return `<tr class="${p === periodOn(now) && d === now.getDay() ? "today" : ""} ${hh || oh ? "" : "closed"}"><td>${DAYNAMES[d]}</td><td>${val}</td></tr>`;
   }).join("");
+  const t = document.getElementById("hours");
+  if (NEXT_PERIOD) {
+    const [y, m, d] = NEXT_PERIOD.from.split("-").map(Number);
+    t.innerHTML = `<tr><th colspan="2">From ${d} ${["January","February","March","April","May","June","July","August","September","October","November","December"][m - 1]} ${y}</th></tr>${table(NEXT_PERIOD)}<tr><th colspan="2" style="padding-top:1rem">Until then</th></tr>${table(periodOn(now))}`;
+  } else t.innerHTML = table(periodOn(now));
 })();
 
+/* ---------- Tarot: one choice, then in person or by video ---------- */
+const isTarotReading = (s) => /tarot/i.test(s.name) && !isTraining(s);
+function groupList(services) {
+  const tarot = services.filter(isTarotReading);
+  if (tarot.length < 2) return services;
+  const inPerson = tarot.find((x) => !isOnline(x)), video = tarot.find(isOnline);
+  const options = [inPerson, video].filter(Boolean);
+  const cheapest = options.reduce((a, b) => (b.amount < a.amount ? b : a));
+  const group = { group: "tarot", name: "Tarot reading", minutes: inPerson?.minutes || 60, amount: cheapest.amount, currency: cheapest.currency, options };
+  const out = [];
+  for (const x of services) { if (!isTarotReading(x)) out.push(x); else if (!out.includes(group)) out.push(group); }
+  return out;
+}
+const priceOf = (x) => x.group ? `<span style="font-size:.75em;font-weight:500">from</span> ${money(x.amount, x.currency)}` : priceHtml(x);
+
 /* ---------- State ---------- */
-const state = { step: 1, config: null, services: MODE === "training" ? [] : forPage(FALLBACK), svc: null, days: null, day: null, slot: null, loadErr: null,
+const state = { step: 1, config: null, services: MODE === "training" ? [] : forPage(FALLBACK), list: MODE === "training" ? [] : groupList(forPage(FALLBACK)), group: null, svc: null, days: null, day: null, slot: null, loadErr: null,
   givenName: "", familyName: "", email: "", phone: "", note: "", agree: false, result: null };
 const panel = document.getElementById("panel");
 
 const pageFor = (name) => /reiki/i.test(name) ? "/reiki-sheffield" : /reflex/i.test(name) ? "/reflexology-sheffield" : /tarot/i.test(name) && !/training/i.test(name) ? "/tarot-reading-sheffield" : "";
 function renderServices() {
   if (!$("serviceCards")) return;
-  document.getElementById("serviceCards").innerHTML = state.services.map((s, i) => {
+  document.getElementById("serviceCards").innerHTML = state.list.map((s, i) => {
     const c = copyFor(s.name);
     return `<article class="svc">
       <div class="glyph">${c.glyph}</div>
@@ -109,13 +135,13 @@ function renderServices() {
       <ul>${c.points.map((p) => `<li>${p}</li>`).join("")}</ul>
       ${pageFor(s.name) ? `<a class="more" href="${pageFor(s.name)}">More about ${esc(/tarot/i.test(s.name) ? "tarot readings" : s.name.toLowerCase())} →</a>` : ""}
       <div class="meta">
-        <div><div class="price">${priceHtml(s)}</div><div class="dur">${s.minutes} minutes</div></div>
+        <div><div class="price">${priceOf(s)}</div><div class="dur">${s.group ? "In person or by video · " : ""}${s.minutes} minutes</div></div>
         <button class="btn" data-book="${i}">Book</button>
       </div></article>`;
   }).join("");
   document.querySelectorAll("[data-book]").forEach((b) => b.onclick = () => {
     if (!state.config) { go(1); return scrollToBook(); }
-    pickService(state.services[+b.dataset.book]); scrollToBook();
+    choose(state.list[+b.dataset.book]); scrollToBook();
   });
 }
 const scrollToBook = () => document.getElementById("book").scrollIntoView();
@@ -128,6 +154,12 @@ function setSteps() {
   });
 }
 function go(step) { state.step = step; render(); }
+// A real service goes straight to dates; the tarot group asks "in person or by video?" first.
+function choose(x) {
+  if (x.group) { state.group = x; state.svc = null; go(1); return; }
+  state.group = state.group?.options.includes(x) ? state.group : null;
+  pickService(x);
+}
 
 async function pickService(s) {
   if (state.svc !== s) { state.svc = s; state.days = null; state.day = null; state.slot = null; state.coded = null; }
@@ -154,10 +186,19 @@ function render() {
         : `<h3>Loading treatments…</h3>`;
       return;
     }
-    panel.innerHTML = `<h3>${MODE === "training" ? "Choose your course" : "Choose a treatment"}</h3><div class="choices">${state.services.map((x, i) => `
-      <button class="choice" aria-pressed="${s === x}" data-i="${i}"><span><b>${esc(x.name)}</b><br><span class="muted">${isTraining(x) ? "One to one · 3-hour slot · Tuesdays" : `${x.minutes} minutes · ${/distance/i.test(x.name) ? "from home, Tuesdays" : isOnline(x) ? "online, Tuesdays" : "at Middlewood Road"}`}</span></span><span class="price" style="font-size:1.3rem">${priceHtml(x)}</span></button>`).join("")}</div>
+    if (state.group) {
+      const g = state.group;
+      panel.innerHTML = `<h3>How would you like your tarot reading?</h3><div class="choices">${g.options.map((x, i) => `
+        <button class="choice" aria-pressed="${s === x}" data-o="${i}"><span><b>${isOnline(x) ? "By video" : "In person"}</b><br><span class="muted">${x.minutes} minutes · ${isOnline(x) ? "from home on Tuesdays. Emma sends you a video link before your reading" : "at 341 Middlewood Road, Hillsborough"}</span></span><span class="price" style="font-size:1.3rem">${priceHtml(x)}</span></button>`).join("")}</div>
+        <div class="panel-foot">${state.list.length > 1 ? `<button class="btn ghost" id="back">Back</button>` : `<span></span>`}<span class="muted">Booking for today? Call ${PHONE}.</span></div>`;
+      panel.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => pickService(g.options[+b.dataset.o]));
+      panel.querySelector("#back")?.addEventListener("click", () => { state.group = null; render(); });
+      return;
+    }
+    panel.innerHTML = `<h3>${MODE === "training" ? "Choose your course" : "Choose a treatment"}</h3><div class="choices">${state.list.map((x, i) => `
+      <button class="choice" aria-pressed="${s === x || (x.group && x.options.includes(s))}" data-i="${i}"><span><b>${esc(x.name)}</b><br><span class="muted">${x.group ? "60 minutes · in person or by video" : isTraining(x) ? "One to one · 3-hour slot · Tuesdays" : `${x.minutes} minutes · ${/distance/i.test(x.name) ? "from home, Tuesdays" : isOnline(x) ? "by video, Tuesdays" : "at Middlewood Road"}`}</span></span><span class="price" style="font-size:1.3rem">${priceOf(x)}</span></button>`).join("")}</div>
       <div class="panel-foot"><span class="muted">${MODE === "training" ? `Questions first? Call ${PHONE}.` : `Booking for today? Call ${PHONE}.`}</span></div>`;
-    panel.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => pickService(state.services[+b.dataset.i]));
+    panel.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => choose(state.list[+b.dataset.i]));
   }
 
   if (state.step === 2) {
@@ -170,7 +211,7 @@ function render() {
     }
     const dates = Object.keys(state.days);
     if (!dates.length) {
-      panel.innerHTML = `<h3>${esc(s.name)}</h3><p>${isTraining(s) ? "All course dates are booked." : "There are no free online slots in the next three weeks."} Please call <b>${PHONE}</b> and Emma will do her best to fit you in.</p><div class="panel-foot"><button class="btn ghost" id="back">Back</button></div>`;
+      panel.innerHTML = `<h3>${esc(s.name)}</h3><p>${isTraining(s) ? "All course dates are booked." : "There are no free online slots in the next three months."} Please call <b>${PHONE}</b> and Emma will do her best to fit you in.</p><div class="panel-foot"><button class="btn ghost" id="back">Back</button></div>`;
       panel.querySelector("#back").onclick = () => go(1);
       return;
     }
@@ -220,7 +261,7 @@ function render() {
       <dl class="summary" style="margin:0">
         <div><dt>Treatment</dt><dd>${esc(s.name)} · ${s.minutes} min</dd></div>
         <div><dt>When</dt><dd>${p.dow} ${p.d} ${p.mon}, ${state.slot.label}</dd></div>
-        <div><dt>Where</dt><dd>${/distance/i.test(s.name) ? "From home. Emma will be in touch before your session" : isOnline(s) ? "Video call on Facebook Messenger. Emma will message you before your reading" : "341 Middlewood Road, S6 1TH"}</dd></div>
+        <div><dt>Where</dt><dd>${/distance/i.test(s.name) ? "From home. Emma will be in touch before your session" : isOnline(s) ? "By video. Emma will send you a link before your reading" : "341 Middlewood Road, S6 1TH"}</dd></div>
         <div><dt>Name</dt><dd>${esc(state.givenName)} ${esc(state.familyName)}</dd></div>
         ${c ? `<div><dt>${c.kind === "voucher" ? "Gift voucher" : "Discount"}</dt><dd>${esc(c.label)} <button class="linkbtn" id="removeCode" type="button">Remove</button></dd></div>` : ""}
         <div class="total"><dt>To pay</dt><dd>${c ? `${money(due, s.currency)} <s class="was">${money(s.amount, s.currency)}</s>` : money(due, s.currency)}</dd></div>
@@ -407,10 +448,13 @@ render();
 api("/api/config").then((cfg) => {
   state.config = cfg;
   showPromo(cfg.promo);
-  if (cfg.services?.length) state.services = forPage(cfg.services);
+  if (cfg.services?.length) { state.services = forPage(cfg.services); state.list = MODE === "training" ? state.services : groupList(state.services); }
+  // On a single-treatment page, go straight to the next choice.
+  if (PAGE !== "treatments" && PAGE !== "training" && state.list.length === 1) {
+    if (state.list[0].group) state.group = state.list[0];
+    else { renderServices(); loadNextSlots(); return pickService(state.list[0]); }
+  }
   renderServices(); render(); loadNextSlots();
-  // On a single-treatment page, go straight to the dates.
-  if (PAGE !== "treatments" && PAGE !== "training" && state.services.length === 1) pickService(state.services[0]);
 }).catch((e) => {
   state.loadErr = e.message; render();
   if ($("nextSlots")) $("nextSlots").innerHTML = `<p class="muted">Call ${PHONE} to book.</p>`;

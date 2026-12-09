@@ -72,7 +72,7 @@ function showBooking(flash = "") {
       <dl style="margin:0;display:grid;gap:.4rem">
         <div class="bk-row"><dt>Treatment</dt><dd>${esc(b.service)}</dd></div>
         <div class="bk-row"><dt>When</dt><dd>${esc(b.when)}</dd></div>
-        <div class="bk-row"><dt>Where</dt><dd>${/online/i.test(b.service) ? "Video call on Facebook Messenger" : "341 Middlewood Road, S6 1TH"}</dd></div>
+        <div class="bk-row"><dt>Where</dt><dd>${/distance/i.test(b.service) ? "From home. Emma will be in touch before your session" : /online/i.test(b.service) ? "By video. Emma will send you a link before your reading" : "341 Middlewood Road, S6 1TH"}</dd></div>
         <div class="bk-row"><dt>Status</dt><dd>${status}</dd></div>
       </dl>
       ${note}
@@ -118,7 +118,7 @@ async function showMove() {
   catch (ex) { sub.innerHTML = `<p class="err">${esc(ex.message)}</p>`; return; }
   for (const d of Object.keys(days)) { days[d] = days[d].filter((t) => t.startAt !== b.startAt); if (!days[d].length) delete days[d]; }
   const dates = Object.keys(days);
-  if (!dates.length) { sub.innerHTML = `<p class="note warn">There are no other free times online in the next three weeks. Please call ${PHONE}.</p>`; return; }
+  if (!dates.length) { sub.innerHTML = `<p class="note warn">There are no other free times online in the next three months. Please call ${PHONE}.</p>`; return; }
   let day = dates[0], slot = null;
   const draw = () => {
     sub.innerHTML = `<div class="confirm-box">

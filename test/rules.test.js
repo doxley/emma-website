@@ -58,3 +58,27 @@ assert.equal(kindOf("Distance Reiki"), "online");
 assert.ok(allowedStart({ name: "Distance Reiki" }, "2026-11-24T15:00:00Z", now));
 assert.ok(!allowedStart({ name: "Distance Reiki" }, "2026-11-25T15:00:00Z", now));
 console.log("✓ distance Reiki: Tuesdays, like online tarot");
+
+// New hours from 1 January 2027 (UK is on GMT in winter, so UTC = UK time)
+const later = new Date("2026-12-09T10:00:00Z");
+const reikiS = { name: "Reiki", minutes: 60 }, videoS = { name: "Online tarot reading", minutes: 60 }, distS = { name: "Distance Reiki", minutes: 60 };
+// December: current hours
+assert.ok(allowedStart(reikiS, "2026-12-17T12:00:00Z", later), "Thu 17 Dec still bookable");
+assert.ok(!allowedStart(reikiS, "2026-12-16T10:00:00Z", later), "Wed before noon not bookable in December");
+assert.ok(allowedStart(reikiS, "2026-12-16T17:00:00Z", later), "Wed 5pm (ends 6pm) in December");
+// January onwards
+assert.ok(!allowedStart(reikiS, "2027-01-07T12:00:00Z", later), "no Thursdays from January");
+assert.ok(allowedStart(reikiS, "2027-01-06T10:00:00Z", later), "Wed 10am");
+assert.ok(allowedStart(reikiS, "2027-01-06T14:00:00Z", later), "Wed 2pm, ends 3pm");
+assert.ok(!allowedStart(reikiS, "2027-01-06T15:00:00Z", later), "Wed 3pm would end after 3pm");
+assert.ok(!allowedStart(reikiS, "2027-01-08T10:00:00Z", later), "Fri before 11am");
+assert.ok(allowedStart(reikiS, "2027-01-08T11:00:00Z", later), "Fri 11am");
+assert.ok(allowedStart(reikiS, "2027-01-08T19:00:00Z", later), "Fri 7pm, ends 8pm");
+assert.ok(!allowedStart(reikiS, "2027-01-08T20:00:00Z", later), "Fri 8pm would end after 8pm");
+assert.ok(allowedStart(videoS, "2027-01-05T10:00:00Z", later), "video tarot Tue 10am");
+assert.ok(allowedStart(distS, "2027-01-05T19:00:00Z", later), "distance Reiki Tue 7pm");
+assert.ok(!allowedStart(videoS, "2027-01-05T09:00:00Z", later), "Tue before 10am");
+assert.ok(!allowedStart(videoS, "2027-01-06T12:00:00Z", later), "video tarot not on Wednesdays");
+const w3 = searchWindow(reikiS, later);
+assert.ok((w3.end - w3.start) / 86400e3 > 85, "books about 3 months ahead");
+console.log("✓ hours: current hours to 31 Dec; from 1 Jan Tue 10–8 (video), Wed 10–3, Fri 11–8, no Thursdays; 3 months ahead");
